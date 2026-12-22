@@ -2,7 +2,7 @@
 
 Drop-in replacement for `actions/cache`. On VMArea runners it uses the VMArea cache for your organisation, which sits next to the runner. On any other runner it behaves exactly like `actions/cache`, so the same workflow keeps working on GitHub-hosted runners.
 
-This is a fork of [actions/cache](https://github.com/actions/cache) v6.1.0 (MIT, see `LICENSE` and `NOTICE`). The only change is `src/vmarea.ts`: when `VMAREA_CACHE_URL` is set (VMArea sets it on its runners), the step points the cache toolkit at that URL for its own process. Nothing else changes.
+This is a fork of [actions/cache](https://github.com/actions/cache) v6.1.0 (MIT, see `LICENSE` and `NOTICE`), with the cache toolkit (`@actions/cache`) updated to 6.3.0. The only code change is `src/vmarea.ts`: when `VMAREA_CACHE_URL` is set (VMArea sets it on its runners), the step points the cache toolkit at that URL for its own process. Nothing else changes.
 
 ## Usage
 
@@ -26,7 +26,7 @@ Separate steps, as in `actions/cache`:
   with: { path: dist, key: build-${{ github.sha }} }
 ```
 
-If the cache cannot be reached, the step logs a warning and carries on as a cache miss. It does not fail the job. For reproducible builds, pin the action by commit SHA.
+If the cache cannot be reached, the step logs a warning and carries on as a cache miss. It does not fail the job, unless you set `fail-on-cache-miss: true`. For reproducible builds, pin the action by commit SHA.
 
 ## Docker layer cache
 
@@ -56,12 +56,16 @@ Entries are stored in the VMArea cache for your organisation, in the runner's re
 
 ## Development
 
-```
+```sh
 npm ci
-npm test
-npm run build      # writes dist/, which must be committed
-scripts/roundtrip.sh http://127.0.0.1:3000   # save and restore against a local cache server
+npm test                                       # type check and 80 unit tests
+npm run lint && npm run format-check
+npm run build                                  # writes dist/, which must be committed; CI fails if it differs from the source
+scripts/roundtrip.sh http://127.0.0.1:3000     # save and restore against a local cache server
+scripts/semantics.sh http://127.0.0.1:3000     # key, restore-keys, scope, read-only and never-fail behaviour against a local cache server
 ```
+
+The two scripts need a running VMArea cache server; they are not part of CI.
 
 ## Licence
 
