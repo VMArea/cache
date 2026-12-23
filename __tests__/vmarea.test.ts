@@ -1,5 +1,6 @@
 // Unit tests for the VMAREA_CACHE_URL redirect module.
 import { expect, test } from "@jest/globals";
+import * as http from "http";
 import * as net from "net";
 
 import { applyVmareaCacheUrl, vmareaCacheAnswers } from "../src/vmarea";
@@ -33,14 +34,38 @@ test("keeps a trailing slash as is", () => {
     expect(env.ACTIONS_RESULTS_URL).toBe("http://c:1/");
 });
 
-test("a server that answers is used", async () => {
-    const server = net.createServer(c => c.end());
+async function listening(server: net.Server): Promise<NodeJS.ProcessEnv> {
     await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
     const { port } = server.address() as net.AddressInfo;
-    const env = { VMAREA_CACHE_URL: `http://127.0.0.1:${port}/` };
-    expect(await vmareaCacheAnswers(env)).toBe(true);
+    return { VMAREA_CACHE_URL: `http://127.0.0.1:${port}/` };
+}
+
+test.each([
+    [200, true],
+    [404, true],
+    [502, false]
+])("a server that answers %i counts as up: %s", async (status, up) => {
+    const server = http.createServer((_, res) =>
+        res.writeHead(status).end("x")
+    );
+    const env = await listening(server);
+    expect(await vmareaCacheAnswers(env)).toBe(up);
     await new Promise(r => server.close(r));
     expect(await vmareaCacheAnswers(env)).toBe(false);
+});
+
+test("a connection that is accepted and then dropped or left silent is no answer", async () => {
+    const dropped = net.createServer(c => c.resetAndDestroy());
+    expect(await vmareaCacheAnswers(await listening(dropped))).toBe(false);
+    dropped.close();
+
+    const sockets: net.Socket[] = [];
+    const silent = net.createServer(c => void sockets.push(c));
+    const began = Date.now();
+    expect(await vmareaCacheAnswers(await listening(silent), 200)).toBe(false);
+    expect(Date.now() - began).toBeLessThan(2000);
+    sockets.forEach(s => s.destroy());
+    silent.close();
 });
 
 test("a silent address is given up quickly", async () => {

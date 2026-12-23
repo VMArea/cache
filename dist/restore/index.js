@@ -37992,11 +37992,16 @@ __nccwpck_require__.d(mappers_namespaceObject, {
   UserDelegationKey: () => (UserDelegationKey)
 });
 
-// EXTERNAL MODULE: external "net"
-var external_net_ = __nccwpck_require__(9278);
+// EXTERNAL MODULE: external "http"
+var external_http_ = __nccwpck_require__(8611);
+var external_http_namespaceObject = /*#__PURE__*/__nccwpck_require__.t(external_http_, 2);
+// EXTERNAL MODULE: external "https"
+var external_https_ = __nccwpck_require__(5692);
+var external_https_namespaceObject = /*#__PURE__*/__nccwpck_require__.t(external_https_, 2);
 ;// CONCATENATED MODULE: ./src/vmarea.ts
 // Points the cache toolkit at the VMArea cache server when VMAREA_CACHE_URL is set; does nothing otherwise.
 // Imported first by every entry point, and only changes this process's environment.
+
 
 function applyVmareaCacheUrl(env = process.env) {
     const url = (env.VMAREA_CACHE_URL ?? "").trim();
@@ -38007,29 +38012,31 @@ function applyVmareaCacheUrl(env = process.env) {
     env.ACTIONS_CACHE_SERVICE_V2 = "true";
     return true;
 }
-const CONNECT_MS = 3000;
-function connects(host, port, ms) {
+const ANSWER_MS = 3000;
+function answers(url, ms) {
     return new Promise(resolve => {
-        const socket = external_net_.connect({ host, port });
-        const done = (ok) => {
-            socket.destroy();
-            resolve(ok);
-        };
-        socket.setTimeout(ms, () => done(false));
-        socket.once("connect", () => done(true));
-        socket.once("error", () => done(false));
+        const { request } = url.protocol === "https:" ? external_https_ : external_http_;
+        const req = request(url, { agent: false }, res => {
+            res.destroy();
+            resolve(![502, 503, 504].includes(res.statusCode ?? 0));
+        });
+        const timer = setTimeout(() => req.destroy(new Error("timeout")), ms);
+        req.once("error", () => resolve(false));
+        req.once("close", () => clearTimeout(timer));
+        req.end();
     });
 }
-/** False when the VMArea cache server does not answer. The toolkit alone would wait over two minutes for each request. */
-async function vmareaCacheAnswers(env = process.env, ms = CONNECT_MS) {
+/**
+ * False when the VMArea cache server gives no HTTP answer. The toolkit alone would wait from 30 seconds to over two minutes for each request.
+ * An open connection proves nothing: a runner's network can accept it on behalf of a server that is down.
+ */
+async function vmareaCacheAnswers(env = process.env, ms = ANSWER_MS) {
     const url = (env.VMAREA_CACHE_URL ?? "").trim();
     if (!url) {
         return true;
     }
-    const { hostname, port, protocol } = new URL(url);
-    const target = Number(port) || (protocol === "https:" ? 443 : 80);
-    return ((await connects(hostname, target, ms)) ||
-        (await connects(hostname, target, ms)));
+    const target = new URL(url);
+    return (await answers(target, ms)) || (await answers(target, ms));
 }
 applyVmareaCacheUrl();
 
@@ -38204,12 +38211,6 @@ function file_command_prepareKeyValueMessage(key, value) {
 //# sourceMappingURL=file-command.js.map
 ;// CONCATENATED MODULE: external "path"
 const external_path_namespaceObject = __WEBPACK_EXTERNAL_createRequire(import.meta.url)("path");
-// EXTERNAL MODULE: external "http"
-var external_http_ = __nccwpck_require__(8611);
-var external_http_namespaceObject = /*#__PURE__*/__nccwpck_require__.t(external_http_, 2);
-// EXTERNAL MODULE: external "https"
-var external_https_ = __nccwpck_require__(5692);
-var external_https_namespaceObject = /*#__PURE__*/__nccwpck_require__.t(external_https_, 2);
 ;// CONCATENATED MODULE: ./node_modules/@actions/http-client/lib/proxy.js
 function getProxyUrl(reqUrl) {
     const usingSsl = reqUrl.protocol === 'https:';
