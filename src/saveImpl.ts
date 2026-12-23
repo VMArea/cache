@@ -8,6 +8,7 @@ import {
     StateProvider
 } from "./stateProvider";
 import * as utils from "./utils/actionUtils";
+import { vmareaCacheAnswers } from "./vmarea";
 
 // Catch and log any unhandled exceptions.  These exceptions can leak out of the uploadChunk method in
 // @actions/toolkit when a failed upload closes the file descriptor causing any in-process reads to
@@ -61,6 +62,13 @@ export async function saveImpl(
         const enableCrossOsArchive = utils.getInputAsBool(
             Inputs.EnableCrossOsArchive
         );
+
+        if (!(await vmareaCacheAnswers())) {
+            utils.logWarning(
+                "The cache server does not answer. Nothing was saved."
+            );
+            return cacheId;
+        }
 
         cacheId = await cache.saveCache(
             cachePaths,

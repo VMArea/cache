@@ -8,6 +8,7 @@ import {
     StateProvider
 } from "./stateProvider";
 import * as utils from "./utils/actionUtils";
+import { vmareaCacheAnswers } from "./vmarea";
 
 export async function restoreImpl(
     stateProvider: IStateProvider,
@@ -42,13 +43,21 @@ export async function restoreImpl(
         const failOnCacheMiss = utils.getInputAsBool(Inputs.FailOnCacheMiss);
         const lookupOnly = utils.getInputAsBool(Inputs.LookupOnly);
 
-        const cacheKey = await cache.restoreCache(
-            cachePaths,
-            primaryKey,
-            restoreKeys,
-            { lookupOnly: lookupOnly },
-            enableCrossOsArchive
-        );
+        const answers = await vmareaCacheAnswers();
+        if (!answers) {
+            utils.logWarning(
+                "The cache server does not answer. The job continues without a cache."
+            );
+        }
+        const cacheKey = answers
+            ? await cache.restoreCache(
+                  cachePaths,
+                  primaryKey,
+                  restoreKeys,
+                  { lookupOnly: lookupOnly },
+                  enableCrossOsArchive
+              )
+            : undefined;
 
         if (!cacheKey) {
             // `cache-hit` is intentionally not set to `false` here to preserve existing behavior

@@ -2,7 +2,7 @@
 
 Drop-in replacement for `actions/cache`. On VMArea runners it uses the VMArea cache for your organisation, which sits next to the runner. On any other runner it behaves exactly like `actions/cache`, so the same workflow keeps working on GitHub-hosted runners.
 
-This is a fork of [actions/cache](https://github.com/actions/cache) v6.1.0 (MIT, see `LICENSE` and `NOTICE`), with the cache toolkit (`@actions/cache`) updated to 6.3.0. The only code change is `src/vmarea.ts`: when `VMAREA_CACHE_URL` is set (VMArea sets it on its runners), the step points the cache toolkit at that URL for its own process. Nothing else changes.
+This is a fork of [actions/cache](https://github.com/actions/cache) v6.1.0 (MIT, see `LICENSE` and `NOTICE`), with the cache toolkit (`@actions/cache`) updated to 6.3.0. The only code change is `src/vmarea.ts`: when `VMAREA_CACHE_URL` is set (VMArea sets it on its runners), the step points the cache toolkit at that URL for its own process. If the server does not answer within a few seconds, the step warns and the job continues without a cache. Nothing else changes.
 
 ## Usage
 

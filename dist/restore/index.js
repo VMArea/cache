@@ -37992,9 +37992,12 @@ __nccwpck_require__.d(mappers_namespaceObject, {
   UserDelegationKey: () => (UserDelegationKey)
 });
 
+// EXTERNAL MODULE: external "net"
+var external_net_ = __nccwpck_require__(9278);
 ;// CONCATENATED MODULE: ./src/vmarea.ts
 // Points the cache toolkit at the VMArea cache server when VMAREA_CACHE_URL is set; does nothing otherwise.
 // Imported first by every entry point, and only changes this process's environment.
+
 function applyVmareaCacheUrl(env = process.env) {
     const url = (env.VMAREA_CACHE_URL ?? "").trim();
     if (!url) {
@@ -38003,6 +38006,30 @@ function applyVmareaCacheUrl(env = process.env) {
     env.ACTIONS_RESULTS_URL = url.endsWith("/") ? url : `${url}/`;
     env.ACTIONS_CACHE_SERVICE_V2 = "true";
     return true;
+}
+const CONNECT_MS = 3000;
+function connects(host, port, ms) {
+    return new Promise(resolve => {
+        const socket = external_net_.connect({ host, port });
+        const done = (ok) => {
+            socket.destroy();
+            resolve(ok);
+        };
+        socket.setTimeout(ms, () => done(false));
+        socket.once("connect", () => done(true));
+        socket.once("error", () => done(false));
+    });
+}
+/** False when the VMArea cache server does not answer. The toolkit alone would wait over two minutes for each request. */
+async function vmareaCacheAnswers(env = process.env, ms = CONNECT_MS) {
+    const url = (env.VMAREA_CACHE_URL ?? "").trim();
+    if (!url) {
+        return true;
+    }
+    const { hostname, port, protocol } = new URL(url);
+    const target = Number(port) || (protocol === "https:" ? 443 : 80);
+    return ((await connects(hostname, target, ms)) ||
+        (await connects(hostname, target, ms)));
 }
 applyVmareaCacheUrl();
 
@@ -98672,6 +98699,7 @@ Otherwise please upgrade to GHES version >= 3.5 and If you are also using Github
 
 
 
+
 async function restoreImpl(stateProvider, earlyExit) {
     try {
         if (!isCacheFeatureAvailable()) {
@@ -98692,7 +98720,13 @@ async function restoreImpl(stateProvider, earlyExit) {
         const enableCrossOsArchive = getInputAsBool(Inputs.EnableCrossOsArchive);
         const failOnCacheMiss = getInputAsBool(Inputs.FailOnCacheMiss);
         const lookupOnly = getInputAsBool(Inputs.LookupOnly);
-        const cacheKey = await restoreCache(cachePaths, primaryKey, restoreKeys, { lookupOnly: lookupOnly }, enableCrossOsArchive);
+        const answers = await vmareaCacheAnswers();
+        if (!answers) {
+            logWarning("The cache server does not answer. The job continues without a cache.");
+        }
+        const cacheKey = answers
+            ? await restoreCache(cachePaths, primaryKey, restoreKeys, { lookupOnly: lookupOnly }, enableCrossOsArchive)
+            : undefined;
         if (!cacheKey) {
             // `cache-hit` is intentionally not set to `false` here to preserve existing behavior
             // See https://github.com/actions/cache/issues/1466
