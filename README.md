@@ -6,7 +6,7 @@ This is a fork of [actions/cache](https://github.com/actions/cache) v6.1.0 (MIT,
 
 ## Usage
 
-Replace `actions/cache@v5` (or `v4`) with `VMArea/cache@v1`. Inputs and outputs are the same: `path`, `key`, `restore-keys`, `upload-chunk-size`, `enableCrossOsArchive`, `fail-on-cache-miss`, `lookup-only`, and the `cache-hit` output.
+Replace `actions/cache@v6`, `v5` or `v4` with `VMArea/cache@v1`. Inputs and outputs are the same: `path`, `key`, `restore-keys`, `upload-chunk-size`, `enableCrossOsArchive`, `fail-on-cache-miss`, `lookup-only`, and the `cache-hit` output.
 
 ```yaml
 - uses: VMArea/cache@v1
@@ -33,10 +33,10 @@ If the cache cannot be reached, the step logs a warning and carries on as a cach
 On VMArea runners BuildKit's `type=gha` backend can use the same cache. Use one `scope` per image. BuildKit needs the job token in its environment (exposed by `crazy-max/ghaction-github-runtime`) and the cache URL, which a step copies from the runner environment.
 
 ```yaml
-- uses: crazy-max/ghaction-github-runtime@v3
+- uses: crazy-max/ghaction-github-runtime@v4
 - run: echo "CACHE_URL=$VMAREA_CACHE_URL" >> "$GITHUB_ENV"
-- uses: docker/setup-buildx-action@v3
-- uses: docker/build-push-action@v6
+- uses: docker/setup-buildx-action@v4
+- uses: docker/build-push-action@v7
   with:
     context: .
     cache-from: type=gha,url_v2=${{ env.CACHE_URL }},scope=myimage
