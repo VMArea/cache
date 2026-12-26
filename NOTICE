@@ -1,3 +1,15 @@
 This action is a fork of actions/cache v6.1.0 (commit 55cc8345863c7cc4c66a329aec7e433d2d1c52a9),
 Copyright (c) 2018 GitHub, Inc. and contributors, MIT licence (see LICENSE).
-The only change is src/vmarea.ts, imported first by each entry point.
+
+It is not made or endorsed by GitHub.
+
+Source files that differ from upstream:
+
+- src/vmarea.ts: new. Points the toolkit at the VMArea cache server and checks that it answers.
+- src/restore.ts, src/restoreOnly.ts, src/save.ts, src/saveOnly.ts: import src/vmarea.ts first.
+- src/restoreImpl.ts, src/saveImpl.ts: when the cache server does not answer, warn and continue without a cache.
+
+The names and authors in action.yml, restore/action.yml and save/action.yml also differ,
+and __tests__/vmarea.test.ts is new.
+
+The libraries compiled into dist/ are listed with their licenses in THIRD_PARTY_NOTICES.
